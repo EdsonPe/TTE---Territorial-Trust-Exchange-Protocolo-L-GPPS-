@@ -1,0 +1,6 @@
+{
+  "name": "TTE - Territorial Trust Exchange",
+  "description": "Mission-critical Civic Tech infrastructure for Proof-of-Territory. Secure, offline-first, decentralized identity-based territorial evidence platform.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["Civic Tech", "Web3", "Proof-of-Territory", "CRDT Sync"]
+}

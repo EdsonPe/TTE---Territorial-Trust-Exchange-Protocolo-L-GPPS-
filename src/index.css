@@ -1,0 +1,42 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  
+  --color-utility-bg: #F5F5F5;
+  --color-utility-panel: #FFFFFF;
+  --color-utility-border: #E5E5E5;
+  --color-utility-dark: #111111;
+  --color-utility-text: #1A1A1A;
+}
+
+@layer base {
+  body {
+    @apply bg-utility-bg text-utility-text antialiased font-sans;
+  }
+}
+
+/* UI Patterns from Clean Utility Theme */
+.status-pill {
+  @apply flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#1D2B1D] text-[#4ADE80];
+}
+
+.mono-label {
+  @apply font-mono text-[10px] uppercase tracking-wider opacity-60;
+}
+
+/* Custom layout scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-utility-border rounded-full hover:bg-gray-300 transition-colors;
+}

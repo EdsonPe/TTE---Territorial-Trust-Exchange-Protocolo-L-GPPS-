@@ -1,0 +1,102 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Helpers
+    function isSignedIn() { return request.auth != null; }
+    function isValidId(id) { 
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    /**
+     * Citizen Profile Rules
+     */
+    function isValidCitizen(data) {
+      return data.keys().hasAll(['did', 'reputation', 'lastActive']) 
+        && data.keys().size() == 3
+        && data.did is string && data.did.size() <= 128
+        && data.reputation is number && data.reputation >= 0
+        && data.lastActive is number;
+    }
+
+    match /citizens/{citizenId} {
+      allow get: if true;
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() 
+        && citizenId == request.auth.uid 
+        && isValidCitizen(incoming())
+        && incoming().reputation == 100; // Starter reputation
+      allow update: if isSignedIn()
+        && citizenId == request.auth.uid
+        && isValidCitizen(incoming())
+        && incoming().did == existing().did
+        && incoming().diff(existing()).affectedKeys().hasOnly(['reputation', 'lastActive']);
+    }
+
+    /**
+     * Occurrence Rules
+     */
+    function isValidOccurrence(data) {
+      return data.keys().hasAll(['id', 'hash', 'type', 'description', 'geohash_coarse', 'status', 'confidence', 'creatorDid', 'timestamp', 'witnessCount'])
+        && data.keys().size() == 10
+        && data.id is string && data.id.size() <= 64
+        && data.hash is string && data.hash.size() <= 128
+        && data.type in ['light', 'water', 'infrastructure', 'security']
+        && data.description is string && data.description.size() <= 5000
+        && data.geohash_coarse is string && data.geohash_coarse.size() <= 12
+        && data.status in ['suggested', 'verifying', 'collective', 'resolved', 'breached']
+        && data.confidence is number && data.confidence >= 0 && data.confidence <= 1
+        && data.creatorDid is string && data.creatorDid.size() <= 128
+        && data.timestamp is number
+        && data.witnessCount is number && data.witnessCount >= 1;
+    }
+
+    match /occurrences/{occurrenceId} {
+      allow get: if true;
+      allow list: if true; // Public feed but filtered by client
+      allow create: if isSignedIn()
+        && isValidId(occurrenceId)
+        && isValidOccurrence(incoming())
+        && incoming().timestamp == request.time.toMillis()
+        && incoming().witnessCount == 1;
+      
+      allow update: if isSignedIn()
+        && isValidOccurrence(incoming())
+        && incoming().timestamp == existing().timestamp
+        && incoming().creatorDid == existing().creatorDid
+        && (
+          // Action: Witness Update (Automatic backend trigged or manual with strict keys)
+          incoming().diff(existing()).affectedKeys().hasAll(['witnessCount', 'confidence', 'status'])
+          && incoming().diff(existing()).affectedKeys().size() <= 4
+        );
+    }
+
+    /**
+     * Witness Confirmation Rules
+     */
+    function isValidWitness(data) {
+      return data.keys().hasAll(['occurrenceId', 'did', 'timestamp', 'proofZkp'])
+        && data.keys().size() == 4
+        && data.occurrenceId is string && data.occurrenceId.size() <= 64
+        && data.did is string && data.did.size() <= 128
+        && data.timestamp is number
+        && data.proofZkp is string && data.proofZkp.size() <= 128;
+    }
+
+    match /occurrences/{occurrenceId}/witnesses/{witnessId} {
+      allow list: if true;
+      allow create: if isSignedIn()
+        && isValidId(witnessId)
+        && witnessId == request.auth.uid // 1 witness per firebase user per occurrence
+        && isValidWitness(incoming())
+        && incoming().occurrenceId == occurrenceId
+        && incoming().timestamp == request.time.toMillis();
+    }
+  }
+}

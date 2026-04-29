@@ -1,0 +1,59 @@
+{
+  "entities": {
+    "CitizenProfile": {
+      "title": "Citizen Profile",
+      "description": "User profile with DID and reputation score.",
+      "type": "object",
+      "properties": {
+        "did": { "type": "string" },
+        "reputation": { "type": "number" },
+        "lastActive": { "type": "number" }
+      },
+      "required": ["did", "reputation", "lastActive"]
+    },
+    "Occurrence": {
+      "title": "Occurrence",
+      "description": "Territorial omission report.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "hash": { "type": "string" },
+        "type": { "type": "string", "enum": ["light", "water", "infrastructure", "security"] },
+        "description": { "type": "string" },
+        "geohash_coarse": { "type": "string" },
+        "status": { "type": "string", "enum": ["suggested", "verifying", "collective", "resolved", "breached"] },
+        "confidence": { "type": "number" },
+        "creatorDid": { "type": "string" },
+        "timestamp": { "type": "number" },
+        "witnessCount": { "type": "number" }
+      },
+      "required": ["id", "hash", "type", "description", "geohash_coarse", "status", "confidence", "creatorDid", "timestamp", "witnessCount"]
+    },
+    "WitnessConfirmation": {
+      "title": "Witness Confirmation",
+      "description": "Proof of proximity for an occurrence.",
+      "type": "object",
+      "properties": {
+        "occurrenceId": { "type": "string" },
+        "did": { "type": "string" },
+        "timestamp": { "type": "number" },
+        "proofZkp": { "type": "string" }
+      },
+      "required": ["occurrenceId", "did", "timestamp", "proofZkp"]
+    }
+  },
+  "firestore": {
+    "citizens/{citizenId}": {
+      "schema": "CitizenProfile",
+      "description": "Public citizen profiles."
+    },
+    "occurrences/{occurrenceId}": {
+      "schema": "Occurrence",
+      "description": "Territorial occurrences."
+    },
+    "occurrences/{occurrenceId}/witnesses/{witnessId}": {
+      "schema": "WitnessConfirmation",
+      "description": "Witness confirmations for a specific occurrence."
+    }
+  }
+}
